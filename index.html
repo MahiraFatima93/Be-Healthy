@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Be-Healthy | Weight Management & Nutrition Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #fcfcfc; }
+        .font-arxiv { font-family: 'Lora', serif; }
+        .chat-bubble { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .toast-enter { animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-leave { animation: slideOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-20px); } }
+        .markdown-body p { margin-bottom: 0.5em; }
+        .markdown-body strong { font-weight: 600; color: #065f46; }
+        .markdown-body ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.5em; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 { font-weight: 600; margin-top: 1em; margin-bottom: 0.5em; color: #064e3b; }
+    </style>
+</head>
+<body class="h-screen flex flex-col text-slate-800 overflow-hidden">
+
+    <div id="toast-container" class="fixed bottom-6 left-6 z-50 flex flex-col gap-2"></div>
+
+    <header class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center shrink-0 shadow-sm relative z-30">
+        <div>
+            <h1 class="text-2xl font-arxiv font-bold text-slate-900 tracking-tight">Be-<span class="text-emerald-600">Healthy</span></h1>
+            <p class="text-[10px] text-slate-500 font-medium tracking-wide uppercase mt-0.5">Weight Management, BMI/Calorie Counts, Nutrition, Health & Fitness Hub</p>
+        </div>
+        
+        <div class="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-200 shadow-sm">
+            <div id="api-status" class="w-3 h-3 rounded-full bg-red-500 ml-2 shadow-sm" title="Disconnected"></div>
+            <input type="password" id="api-key-input" placeholder="Gemini API Key" class="bg-transparent border-none outline-none text-xs w-32 px-1 text-slate-700">
+            <button id="connect-btn" class="bg-emerald-600 text-white text-[10px] font-bold px-3 py-1.5 rounded hover:bg-emerald-700 transition-colors">CONNECT</button>
+        </div>
+    </header>
+
+    <main class="flex-grow flex overflow-hidden">
+        <aside class="w-1/5 min-w-[220px] max-w-[280px] bg-slate-50 border-r border-slate-200 flex flex-col shrink-0 z-10">
+            <div class="p-4 border-b border-slate-200">
+                <label class="cursor-pointer flex flex-col items-center justify-center w-full px-4 py-6 bg-white border border-dashed border-emerald-300 text-emerald-700 rounded-lg text-xs font-semibold shadow-sm hover:bg-emerald-50 transition-colors text-center gap-2">
+                    <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Upload Health Docs<br/>or Food Images
+                    <input type="file" id="file-upload" class="hidden" accept="image/*,.pdf">
+                </label>
+                <div id="file-info" class="hidden mt-2 flex items-center justify-between bg-emerald-100 text-emerald-800 text-[10px] px-2 py-1.5 rounded">
+                    <span id="file-name" class="truncate w-3/4 font-medium">file.jpg</span>
+                    <button id="clear-file" class="hover:text-red-600 font-bold px-1" title="Remove file">✕</button>
+                </div>
+            </div>
+            <div class="flex-grow"></div>
+            <div class="p-4 border-t border-slate-200">
+                <label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Language</label>
+                <select id="language-select" class="w-full bg-white border border-slate-200 rounded p-2 text-xs text-slate-700 outline-none">
+                    <option value="English">English</option>
+                    <option value="Urdu">Urdu</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Arabic">Arabic</option>
+                </select>
+            </div>
+        </aside>
+
+        <section class="flex-grow bg-slate-100 flex flex-col relative">
+            <div class="bg-white border-b border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-center gap-4 relative z-20">
+                <details class="group relative" id="details-bmi">
+                    <summary class="font-bold text-emerald-700 text-sm list-none cursor-pointer px-3 py-1.5 rounded hover:bg-emerald-50 transition-colors flex items-center gap-1">BMI, TBF, TBW</summary>
+                    <div class="absolute left-0 mt-2 bg-white p-4 border border-slate-200 rounded-lg shadow-xl grid grid-cols-1 gap-3 text-xs w-64 z-50">
+                        <input type="number" id="bmi-age" placeholder="Age" class="border p-2 rounded w-full">
+                        <select id="bmi-gender" class="border p-2 rounded w-full"><option value="male">Male</option><option value="female">Female</option></select>
+                        <div class="flex gap-2">
+                            <input type="number" id="bmi-height" placeholder="Height" class="border p-2 rounded w-full">
+                            <select id="bmi-height-unit" class="border p-2 rounded"><option value="cm">cm</option><option value="ft">ft</option></select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="number" id="bmi-weight" placeholder="Weight" class="border p-2 rounded w-full">
+                            <select id="bmi-weight-unit" class="border p-2 rounded"><option value="kg">kg</option><option value="lbs">lbs</option></select>
+                        </div>
+                        <button onclick="calculateMetrics()" class="bg-emerald-600 text-white p-2 rounded font-bold hover:bg-emerald-700">Calculate & Analyze</button>
+                    </div>
+                </details>
+                <details class="group relative" id="details-cal">
+                    <summary class="font-bold text-emerald-700 text-sm list-none cursor-pointer px-3 py-1.5 rounded hover:bg-emerald-50 transition-colors flex items-center gap-1">Calorie Counter</summary>
+                    <div class="absolute left-0 mt-2 bg-white p-4 border border-slate-200 rounded-lg shadow-xl grid grid-cols-1 gap-3 text-xs w-64 z-50">
+                        <input type="text" id="cal-input" placeholder="e.g., 100g chicken breast" class="border p-2 rounded w-full">
+                        <button onclick="getCalories()" class="bg-emerald-600 text-white p-2 rounded font-bold hover:bg-emerald-700">Get Calories</button>
+                    </div>
+                </details>
+                <details class="group relative" id="details-nutri">
+                    <summary class="font-bold text-emerald-700 text-sm list-none cursor-pointer px-3 py-1.5 rounded hover:bg-emerald-50 transition-colors flex items-center gap-1">Nutrition Counter</summary>
+                    <div class="absolute left-0 mt-2 bg-white p-4 border border-slate-200 rounded-lg shadow-xl grid grid-cols-1 gap-3 text-xs w-64 z-50">
+                        <input type="text" id="nutri-input" placeholder="e.g., spinach" class="border p-2 rounded w-full">
+                        <button onclick="getNutrition()" class="bg-emerald-600 text-white p-2 rounded font-bold hover:bg-emerald-700">Get Nutrition</button>
+                    </div>
+                </details>
+            </div>
+
+            <div id="viewer-container" class="flex-grow flex items-center justify-center p-6 overflow-auto relative bg-slate-100/50">
+                <p id="file-display-msg" class="text-slate-400 text-sm italic">Upload file to preview.</p>
+                <img id="image-preview" class="hidden max-h-full max-w-full rounded-xl shadow-lg border border-slate-300 object-contain">
+                <iframe id="doc-preview" class="hidden w-full h-full rounded-xl shadow-lg border border-slate-300 bg-white"></iframe>
+            </div>
+        </section>
+
+        <aside class="w-1/3 min-w-[320px] max-w-[450px] bg-white border-l border-slate-200 flex flex-col shrink-0">
+            <div class="p-3 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <h2 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Nutritionist AI <span class="font-normal text-slate-400">| Online & Ready to Help</span></h2>
+            </div>
+            <div id="chat-messages" class="flex-grow overflow-y-auto p-4 space-y-4 bg-white">
+                <div class="flex items-start chat-bubble">
+                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-1 shadow-sm">AI</div>
+                    <div class="ml-3 bg-slate-50 p-3 rounded-2xl rounded-tl-none text-sm border border-slate-200 text-slate-700 markdown-body shadow-sm">
+                        Connect API key to begin.
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-200 bg-slate-50">
+                <div class="relative flex items-end bg-white border border-slate-300 rounded-xl shadow-sm focus-within:border-emerald-400 focus-within:ring-1 focus-within:ring-emerald-400 transition-all">
+                    <textarea id="chat-textarea" rows="2" placeholder="Ask about health..." class="w-full bg-transparent p-3 pr-12 text-sm outline-none resize-none"></textarea>
+                    <button id="send-chat" class="absolute right-2 bottom-2 p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors">Send</button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        let isConnected = false;
+        let activeApiKey = "";
+        let uploadedFileData = null; 
+
+        const ui = {
+            apiStatus: document.getElementById('api-status'),
+            apiKeyInput: document.getElementById('api-key-input'),
+            connectBtn: document.getElementById('connect-btn'),
+            fileUpload: document.getElementById('file-upload'),
+            fileInfo: document.getElementById('file-info'),
+            fileName: document.getElementById('file-name'),
+            clearFileBtn: document.getElementById('clear-file'),
+            imagePreview: document.getElementById('image-preview'),
+            docPreview: document.getElementById('doc-preview'),
+            fileDisplayMsg: document.getElementById('file-display-msg'),
+            chatMessages: document.getElementById('chat-messages'),
+            chatTextarea: document.getElementById('chat-textarea'),
+            sendChatBtn: document.getElementById('send-chat')
+        };
+
+        function closeDetails(id) { document.getElementById(id).removeAttribute('open'); }
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast-enter px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${type === 'error' ? 'bg-red-500' : 'bg-emerald-600'}`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { t.classList.replace('toast-enter', 'toast-leave'); setTimeout(() => t.remove(), 300); }, 3000);
+        }
+
+        async function calculateMetrics() {
+            const age = document.getElementById('bmi-age').value;
+            const gender = document.getElementById('bmi-gender').value;
+            let height = parseFloat(document.getElementById('bmi-height').value);
+            const hUnit = document.getElementById('bmi-height-unit').value;
+            let weight = parseFloat(document.getElementById('bmi-weight').value);
+            const wUnit = document.getElementById('bmi-weight-unit').value;
+
+            if(!age || !height || !weight) { showToast("Fill all fields", "error"); return; }
+            if(hUnit === 'ft') height = height * 30.48;
+            if(wUnit === 'lbs') weight = weight * 0.453592;
+
+            ui.chatTextarea.value = `Calculate BMI, TBF, and TBW. Data: Age ${age}, Gender ${gender}, Height ${height.toFixed(2)} cm, Weight ${weight.toFixed(2)} kg. Explain result in ${document.getElementById('language-select').value}.`;
+            handleSendChat();
+            closeDetails('details-bmi');
+        }
+
+        async function getCalories() {
+            const val = document.getElementById('cal-input').value;
+            if(!val) return;
+            ui.chatTextarea.value = `Estimate calories for: ${val}. Language: ${document.getElementById('language-select').value}`;
+            handleSendChat();
+            closeDetails('details-cal');
+        }
+
+        async function getNutrition() {
+            const val = document.getElementById('nutri-input').value;
+            if(!val) return;
+            ui.chatTextarea.value = `Provide nutritional breakdown for: ${val}. Language: ${document.getElementById('language-select').value}`;
+            handleSendChat();
+            closeDetails('details-nutri');
+        }
+
+        ui.clearFileBtn.addEventListener('click', () => {
+            uploadedFileData = null;
+            ui.fileInfo.classList.add('hidden');
+            ui.imagePreview.classList.add('hidden');
+            ui.docPreview.classList.add('hidden');
+            ui.fileDisplayMsg.classList.remove('hidden');
+        });
+
+        ui.connectBtn.addEventListener('click', () => {
+            if(!isConnected) {
+                if(ui.apiKeyInput.value.trim().length > 10) {
+                    activeApiKey = ui.apiKeyInput.value.trim();
+                    isConnected = true;
+                    ui.apiStatus.className = "w-3 h-3 rounded-full bg-emerald-500 ml-2 shadow-sm";
+                    ui.connectBtn.textContent = "DISCONNECT";
+                    showToast("Connected!");
+                } else showToast("Enter a valid key", "error");
+            } else {
+                isConnected = false;
+                ui.apiStatus.className = "w-3 h-3 rounded-full bg-red-500 ml-2 shadow-sm";
+                ui.connectBtn.textContent = "CONNECT";
+                showToast("Disconnected");
+            }
+        });
+
+        ui.fileUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                uploadedFileData = { inlineData: { mimeType: file.type, data: ev.target.result.split(',')[1] } };
+                ui.fileName.textContent = file.name;
+                ui.fileInfo.classList.remove('hidden');
+                ui.fileDisplayMsg.classList.add('hidden');
+                if (file.type.startsWith('image/')) {
+                    ui.imagePreview.src = ev.target.result;
+                    ui.imagePreview.classList.remove('hidden');
+                } else {
+                    ui.docPreview.src = ev.target.result;
+                    ui.docPreview.classList.remove('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        async function handleSendChat() {
+            if (!isConnected) { showToast("Connect API key first", "error"); return; }
+            const text = ui.chatTextarea.value.trim();
+            if (!text && !uploadedFileData) return;
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = "flex items-start justify-end chat-bubble";
+            msgDiv.innerHTML = `<div class="bg-emerald-600 text-white p-3 rounded-2xl rounded-tr-none text-sm">${text || "Analyzing file..."}</div>`;
+            ui.chatMessages.appendChild(msgDiv);
+            ui.chatTextarea.value = '';
+
+            const botDiv = document.createElement('div');
+            botDiv.className = "flex items-start chat-bubble";
+            botDiv.innerHTML = `<div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">AI</div><div class="ml-3 p-3 bg-slate-50 border rounded-2xl text-sm">Thinking...</div>`;
+            ui.chatMessages.appendChild(botDiv);
+            ui.chatMessages.scrollTop = ui.chatMessages.scrollHeight;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
+            const parts = [{ text: text || "Analyze this file." }];
+            if (uploadedFileData) parts.push(uploadedFileData);
+
+            try {
+                const res = await fetch(url, { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({ contents: [{ parts: parts }] }) 
+                });
+                const data = await res.json();
+                if(data.candidates) {
+                    botDiv.querySelector('div:last-child').innerHTML = marked.parse(data.candidates[0].content.parts[0].text);
+                } else {
+                    botDiv.querySelector('div:last-child').innerText = "Error: " + (data.error?.message || "Invalid response");
+                }
+            } catch(e) { botDiv.querySelector('div:last-child').innerText = "Network error contacting API."; }
+            ui.chatMessages.scrollTop = ui.chatMessages.scrollHeight;
+        }
+
+        ui.sendChatBtn.addEventListener('click', handleSendChat);
+    </script>
+</body>
+</html>
